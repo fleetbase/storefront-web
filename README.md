@@ -1,5 +1,10 @@
 # Fleetbase Storefront Web
 
+[![CI](https://github.com/fleetbase/storefront-web/actions/workflows/ci.yml/badge.svg)](https://github.com/fleetbase/storefront-web/actions/workflows/ci.yml)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](./LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-15-black.svg)](https://nextjs.org/)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED.svg)](./Dockerfile)
+
 Fleetbase Storefront Web is an open-source, self-hostable commerce frontend powered by the Fleetbase Storefront API. Fleetbase Console remains the back office for catalog, stores, networks, payments, orders, and operations; this project provides the public storefront that customers browse, customize, and checkout through.
 
 Think of it as a themeable storefront layer for businesses that want Shopify-like launch speed while keeping Fleetbase as the headless commerce and logistics system of record.
@@ -61,6 +66,8 @@ Open `http://localhost:3000`.
 | `NEXT_PUBLIC_IMAGE_HOSTS` | Recommended | Comma-separated image host allowlist for Next Image. Include your Fleetbase asset/CDN hosts. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | If using Stripe | Stripe publishable key used by browser checkout confirmation. |
 | `NEXT_PUBLIC_PROMO_BANNER` | No | Example plugin banner text rendered above the header. |
+| `NEXT_PUBLIC_CHECKOUT_MESSAGE` | No | Example plugin message rendered in checkout. |
+| `STOREFRONT_ANALYTICS_WEBHOOK_URL` | No | Server-side webhook URL for the analytics plugin. |
 
 ## Self Hosting
 
@@ -85,6 +92,8 @@ Health checks are available at:
 ```
 
 The health route validates required server-side settings and reports missing variables without exposing secrets.
+
+More deployment notes are available in [docs/deployment.md](./docs/deployment.md).
 
 ## Themes
 
@@ -125,6 +134,16 @@ Current server hooks:
 - `afterOrderPlaced(order)`
 
 The included `promo-banner` plugin is a small example of a UI slot plugin controlled by environment configuration.
+
+See [docs/plugins.md](./docs/plugins.md) and [docs/themes.md](./docs/themes.md) for extension and branding guides.
+
+## Fleetbase Setup
+
+Use [docs/fleetbase-setup.md](./docs/fleetbase-setup.md) to connect a Fleetbase Storefront key, prepare products, enable payments, and run the launch checklist.
+
+## Release Checklist
+
+Use [docs/validation.md](./docs/validation.md) for demo-store validation and [docs/release.md](./docs/release.md) before tagging `v0.1.0`.
 
 ## Development
 

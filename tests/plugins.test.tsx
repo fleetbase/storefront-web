@@ -1,10 +1,15 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Slot } from '@/components/plugin-slot';
 import { runAfterOrderPlacedHooks, runBeforeCheckoutCaptureHooks } from '@/plugins/registry';
 
 describe('plugin registry', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
   it('renders registered slot components', () => {
     const html = renderToStaticMarkup(<Slot name="Checkout.paymentMethods" />);
 
@@ -19,6 +24,21 @@ describe('plugin registry', () => {
     await runAfterOrderPlacedHooks({ id: 'order_test' });
 
     expect(info).toHaveBeenCalledWith('[storefront-web] order placed', { id: 'order_test' });
-    info.mockRestore();
+  });
+
+  it('posts analytics events to a configured webhook', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetch);
+    vi.stubEnv('STOREFRONT_ANALYTICS_WEBHOOK_URL', 'https://analytics.example.com/events');
+
+    await runAfterOrderPlacedHooks({ id: 'order_test' });
+
+    expect(fetch).toHaveBeenCalledWith(
+      'https://analytics.example.com/events',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ event: 'order.placed', order: { id: 'order_test' } })
+      })
+    );
   });
 });

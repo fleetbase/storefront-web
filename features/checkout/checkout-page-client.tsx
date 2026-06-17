@@ -18,6 +18,7 @@ export function CheckoutPageClient() {
   const [status, setStatus] = useState<string | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(false);
+  const [quoteLoading, setQuoteLoading] = useState(false);
 
   const total = useMemo(() => (cart?.subtotal ?? 0) + (pickup ? 0 : quote?.amount ?? 0), [cart, pickup, quote]);
 
@@ -30,9 +31,12 @@ export function CheckoutPageClient() {
 
   async function fetchQuote() {
     if (!cart?.id || pickup || !origin || !destination) {
+      setQuote(null);
       return;
     }
 
+    setQuoteLoading(true);
+    setStatus(null);
     const response = await fetch('/api/storefront/service-quote', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -41,6 +45,7 @@ export function CheckoutPageClient() {
     const payload = await response.json();
     setQuote(payload.quote ?? null);
     setStatus(payload.error ?? null);
+    setQuoteLoading(false);
   }
 
   async function placeOrder(event: React.FormEvent<HTMLFormElement>) {
@@ -49,6 +54,14 @@ export function CheckoutPageClient() {
     setStatus(null);
 
     try {
+      if (!cart?.items?.length) {
+        throw new Error('Your cart is empty.');
+      }
+
+      if (!pickup && !quote?.id) {
+        throw new Error('Fetch a delivery quote before placing this order.');
+      }
+
       const prepareResponse = await fetch('/api/storefront/checkout/prepare', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -120,6 +133,7 @@ export function CheckoutPageClient() {
           <h1>Checkout</h1>
           <p className="muted">Choose delivery or pickup and place your order.</p>
         </div>
+        {!cart?.items?.length && <p style={{ color: 'var(--error)' }}>Your cart is empty. Add products before checkout.</p>}
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="checkbox" checked={pickup} onChange={(event) => setPickup(event.target.checked)} />
           Pickup order
@@ -128,12 +142,16 @@ export function CheckoutPageClient() {
           <>
             <label className="stack" style={{ gap: 8 }}>
               <strong>Origin store location</strong>
-              <input className="field" value={origin} onChange={(event) => setOrigin(event.target.value)} placeholder="Store location public id" onBlur={fetchQuote} />
+              <input className="field" required={!pickup} value={origin} onChange={(event) => setOrigin(event.target.value)} placeholder="Store location public id" onBlur={fetchQuote} />
             </label>
             <label className="stack" style={{ gap: 8 }}>
               <strong>Delivery destination</strong>
-              <input className="field" value={destination} onChange={(event) => setDestination(event.target.value)} placeholder="Place ID or address payload" onBlur={fetchQuote} />
+              <input className="field" required={!pickup} value={destination} onChange={(event) => setDestination(event.target.value)} placeholder="Address, place ID, or Fleetbase place payload" onBlur={fetchQuote} />
+              <span className="muted">Use the destination format accepted by your Fleetbase Storefront service area.</span>
             </label>
+            <button className="button secondary" type="button" disabled={!cart?.id || !origin || !destination || quoteLoading} onClick={fetchQuote}>
+              {quoteLoading ? 'Fetching quote...' : 'Fetch delivery quote'}
+            </button>
           </>
         )}
         <label className="stack" style={{ gap: 8 }}>
@@ -149,7 +167,7 @@ export function CheckoutPageClient() {
           <strong>Order notes</strong>
           <textarea className="field" style={{ minHeight: 100, paddingTop: 10 }} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </label>
-        <button className="button" disabled={loading || !cart?.items?.length}>
+        <button className="button" disabled={loading || !cart?.items?.length || (!pickup && !quote?.id)}>
           {loading ? 'Placing order...' : 'Place order'}
         </button>
         {status && <p className="muted" role="status">{status}</p>}
@@ -157,7 +175,7 @@ export function CheckoutPageClient() {
       <aside className="stack" style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 16, height: 'max-content' }}>
         <strong>Order summary</strong>
         <p style={{ display: 'flex', justifyContent: 'space-between' }}><span>Subtotal</span><strong>{formatMoney(cart?.subtotal, cart?.currency)}</strong></p>
-        {!pickup && <p style={{ display: 'flex', justifyContent: 'space-between' }}><span>Delivery</span><strong>{quote ? formatMoney(quote.amount, quote.currency ?? cart?.currency) : 'Quote required'}</strong></p>}
+        {!pickup && <p style={{ display: 'flex', justifyContent: 'space-between' }}><span>Delivery</span><strong>{quoteLoading ? 'Fetching...' : quote ? formatMoney(quote.amount, quote.currency ?? cart?.currency) : 'Quote required'}</strong></p>}
         <p style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: 12 }}><span>Total</span><strong>{formatMoney(total, cart?.currency)}</strong></p>
       </aside>
     </section>

@@ -75,6 +75,10 @@ export async function getCustomerOrders() {
   return storefrontRequest<Order[]>('customers/orders', { cache: 'no-store' });
 }
 
+export async function getCustomerOrder(id: string) {
+  return storefrontRequest<Order>(`customers/orders/${id}`, { cache: 'no-store' });
+}
+
 export async function getServiceQuoteFromCart(query: Record<string, unknown>) {
   return storefrontRequest<ServiceQuote>('service-quotes/from-cart', { query, cache: 'no-store' });
 }

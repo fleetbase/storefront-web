@@ -136,6 +136,11 @@ export type Order = {
   tracking_number?: string;
   public_id?: string;
   created_at?: string;
+  updated_at?: string;
+  items?: CartItem[];
+  total?: number;
+  subtotal?: number;
+  currency?: string;
   payload?: unknown;
   meta?: Record<string, unknown>;
 };

@@ -1,5 +1,6 @@
 import type { StorefrontWebConfig } from './lib/config';
 import { analyticsPlugin } from './plugins/analytics';
+import { checkoutMessagePlugin } from './plugins/checkout-message';
 import { promoBannerPlugin } from './plugins/promo-banner';
 import { stripePlugin } from './plugins/stripe';
 
@@ -23,7 +24,7 @@ const config: StorefrontWebConfig = {
     orderHistory: true,
     marketplace: true
   },
-  plugins: [stripePlugin, promoBannerPlugin, analyticsPlugin]
+  plugins: [stripePlugin, checkoutMessagePlugin, promoBannerPlugin, analyticsPlugin]
 };
 
 export default config;
