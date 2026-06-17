@@ -1,11 +1,19 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { Slot } from '@/components/plugin-slot';
 import { formatMoney } from '@/lib/format';
 import { getCustomerOrder } from '@/lib/fleetbase/storefront';
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const authenticated = Boolean((await cookies()).get('customer_token')?.value);
+
+  if (!authenticated) {
+    return <SignInPrompt title="Sign in to view this order" next={`/orders/${id}`} />;
+  }
+
   const order = await getCustomerOrder(id).catch(() => null);
 
   if (!order) {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addCartItem, beforeCheckout, captureCheckout, getCart, getProduct, getProducts } from '@/lib/fleetbase/storefront';
+import { addCartItem, beforeCheckout, captureCheckout, createCustomer, getCart, getProduct, getProducts, requestCustomerCreationCode, verifyCustomerCode } from '@/lib/fleetbase/storefront';
 
 vi.mock('next/headers', () => ({
   cookies: vi.fn(async () => ({
@@ -41,6 +41,18 @@ describe('mocked storefront customer flow', () => {
         return Response.json({ id: 'order_1', status: 'created' });
       }
 
+      if (url.endsWith('/storefront/v1/customers/request-creation-code') && method === 'POST') {
+        return Response.json({ ok: true });
+      }
+
+      if (url.endsWith('/storefront/v1/customers/verify-code') && method === 'POST') {
+        return Response.json({ token: 'customer_token', customer: { id: 'customer_1' } });
+      }
+
+      if (url.endsWith('/storefront/v1/customers') && method === 'POST') {
+        return Response.json({ token: 'customer_token', customer: { id: 'customer_1' } });
+      }
+
       return Response.json({ message: `Unhandled ${method} ${url}` }, { status: 404 });
     }));
   });
@@ -57,5 +69,8 @@ describe('mocked storefront customer flow', () => {
     await expect(addCartItem('cart_1', 'prod_1', { quantity: 1 })).resolves.toMatchObject({ items: [{ id: 'line_1' }] });
     await expect(beforeCheckout({ gateway: 'stripe', cart: 'cart_1', pickup: true })).resolves.toMatchObject({ token: 'checkout_token' });
     await expect(captureCheckout({ token: 'checkout_token' })).resolves.toMatchObject({ id: 'order_1' });
+    await expect(requestCustomerCreationCode({ identity: 'test@example.com', mode: 'email' })).resolves.toMatchObject({ ok: true });
+    await expect(verifyCustomerCode({ phone: '+15555550100', code: '123456' })).resolves.toMatchObject({ customer: { id: 'customer_1' } });
+    await expect(createCustomer({ identity: 'test@example.com', code: '123456' })).resolves.toMatchObject({ customer: { id: 'customer_1' } });
   });
 });

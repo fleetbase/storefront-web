@@ -21,8 +21,11 @@ Use this checklist before cutting `v0.1.0`.
 - Password login sets a session.
 - SMS request and verify set a session.
 - Logout clears the session.
+- Account creation code request and account creation set a session.
+- `/login`, `/login/sms`, and `/register` stay focused on one auth flow each.
 - Orders list loads for an authenticated customer.
 - Order detail and tracking pages load when the API exposes the order.
+- Saved places load in the account Addresses tab when the API exposes them.
 
 ## Cart and Checkout
 

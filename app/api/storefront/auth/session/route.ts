@@ -7,6 +7,11 @@ export async function GET() {
 
   return NextResponse.json({
     authenticated: Boolean(cookieStore.get('customer_token')?.value),
-    customer: customerId ? { id: customerId } : null
+    customer: customerId ? {
+      id: customerId,
+      name: cookieStore.get('customer_name')?.value,
+      email: cookieStore.get('customer_email')?.value,
+      phone: cookieStore.get('customer_phone')?.value
+    } : null
   });
 }

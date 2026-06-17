@@ -15,7 +15,7 @@ export function Header({ about }: { about?: StorefrontAbout | null }) {
         </Link>
         <nav style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <Link className="button ghost" href="/search">Search</Link>
-          <Link className="button ghost" href="/orders">Orders</Link>
+          <Link className="button ghost" href="/account">Account</Link>
           <Link className="button secondary" href="/account" aria-label="Account">
             <UserRound size={18} />
           </Link>

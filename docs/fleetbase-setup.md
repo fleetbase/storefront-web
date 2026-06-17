@@ -34,6 +34,8 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_xxx
 - Products, images, categories, and prices render in Storefront Web.
 - Cart create, add, update, and remove flows work.
 - Password and SMS sign-in work.
+- Account creation code request and registration work.
+- Account dashboard shows orders, saved places, and session profile details.
 - Pickup checkout works.
 - Delivery quote and checkout work for the target service area.
 - Stripe prepare/capture creates a Fleetbase order.

@@ -18,11 +18,16 @@ vi.mock('@/lib/fleetbase/storefront', () => ({
   addCartItem: vi.fn(),
   beforeCheckout: vi.fn(),
   captureCheckout: vi.fn(),
+  createCustomer: vi.fn(),
   getCart: vi.fn(),
   getCustomerOrder: vi.fn(),
+  getCustomerPlaces: vi.fn(),
   loginCustomer: vi.fn(),
   removeCartItem: vi.fn(),
-  updateCartItem: vi.fn()
+  requestCustomerCreationCode: vi.fn(),
+  requestSmsLogin: vi.fn(),
+  updateCartItem: vi.fn(),
+  verifyCustomerCode: vi.fn()
 }));
 
 describe('storefront route handlers', () => {
@@ -77,6 +82,103 @@ describe('storefront route handlers', () => {
 
     expect(payload.customer.id).toBe('customer_1');
     expect(response.headers.get('set-cookie')).toContain('customer_token=customer_token');
+    expect(response.headers.get('set-cookie')).toContain('customer_email=test%40example.com');
+  });
+
+  it('requests SMS login without setting session cookies', async () => {
+    const { requestSmsLogin } = await import('@/lib/fleetbase/storefront');
+    const { POST } = await import('@/app/api/storefront/auth/sms/route');
+    vi.mocked(requestSmsLogin).mockResolvedValue({ ok: true });
+
+    const response = await POST(new Request('http://localhost/api/storefront/auth/sms', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '+15555550100' })
+    }));
+    const payload = await response.json();
+
+    expect(payload.ok).toBe(true);
+    expect(response.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('sets customer cookies after SMS verification', async () => {
+    const { verifyCustomerCode } = await import('@/lib/fleetbase/storefront');
+    const { POST } = await import('@/app/api/storefront/auth/sms/route');
+    vi.mocked(verifyCustomerCode).mockResolvedValue({ token: 'customer_token', customer: { id: 'customer_1', phone: '+15555550100' } });
+
+    const response = await POST(new Request('http://localhost/api/storefront/auth/sms', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '+15555550100', code: '123456' })
+    }));
+
+    expect(response.headers.get('set-cookie')).toContain('customer_token=customer_token');
+    expect(response.headers.get('set-cookie')).toContain('customer_phone=%2B15555550100');
+  });
+
+  it('requests an account creation code', async () => {
+    const { requestCustomerCreationCode } = await import('@/lib/fleetbase/storefront');
+    const { POST } = await import('@/app/api/storefront/auth/register/route');
+    vi.mocked(requestCustomerCreationCode).mockResolvedValue({ ok: true });
+
+    const response = await POST(new Request('http://localhost/api/storefront/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ identity: 'test@example.com', mode: 'email' })
+    }));
+    const payload = await response.json();
+
+    expect(payload.ok).toBe(true);
+    expect(requestCustomerCreationCode).toHaveBeenCalledWith({ identity: 'test@example.com', mode: 'email' });
+  });
+
+  it('creates an account and sets customer cookies', async () => {
+    const { createCustomer } = await import('@/lib/fleetbase/storefront');
+    const { POST } = await import('@/app/api/storefront/auth/register/route');
+    vi.mocked(createCustomer).mockResolvedValue({ token: 'customer_token', customer: { id: 'customer_1', name: 'Test Customer' } });
+
+    const response = await POST(new Request('http://localhost/api/storefront/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ identity: 'test@example.com', code: '123456', name: 'Test Customer' })
+    }));
+    const payload = await response.json();
+
+    expect(payload.customer.id).toBe('customer_1');
+    expect(response.headers.get('set-cookie')).toContain('customer_token=customer_token');
+    expect(response.headers.get('set-cookie')).toContain('customer_name=Test%20Customer');
+  });
+
+  it('reports authenticated session state from cookies', async () => {
+    const { GET } = await import('@/app/api/storefront/auth/session/route');
+    cookieValues.set('customer_token', 'customer_token');
+    cookieValues.set('customer_id', 'customer_1');
+    cookieValues.set('customer_email', 'test@example.com');
+
+    const response = await GET();
+    const payload = await response.json();
+
+    expect(payload).toMatchObject({
+      authenticated: true,
+      customer: { id: 'customer_1', email: 'test@example.com' }
+    });
+  });
+
+  it('clears customer cookies on logout', async () => {
+    const { POST } = await import('@/app/api/storefront/auth/logout/route');
+
+    const response = await POST();
+
+    expect(response.headers.get('set-cookie')).toContain('customer_token=');
+    expect(response.headers.get('set-cookie')).toContain('customer_id=');
+    expect(response.headers.get('set-cookie')).toContain('customer_email=');
+  });
+
+  it('loads saved customer places', async () => {
+    const { getCustomerPlaces } = await import('@/lib/fleetbase/storefront');
+    const { GET } = await import('@/app/api/storefront/customer/places/route');
+    vi.mocked(getCustomerPlaces).mockResolvedValue([{ id: 'place_1', name: 'Home', address: '100 Main Street' }]);
+
+    const response = await GET();
+    const payload = await response.json();
+
+    expect(payload.places).toEqual([{ id: 'place_1', name: 'Home', address: '100 Main Street' }]);
   });
 
   it('prepares checkout with the customer cookie fallback', async () => {

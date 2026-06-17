@@ -1,9 +1,17 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { SignInPrompt } from '@/components/auth/sign-in-prompt';
 import { getCustomerOrder } from '@/lib/fleetbase/storefront';
 
 export default async function OrderTrackingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const authenticated = Boolean((await cookies()).get('customer_token')?.value);
+
+  if (!authenticated) {
+    return <SignInPrompt title="Sign in to track this order" next={`/orders/${id}/tracking`} />;
+  }
+
   const order = await getCustomerOrder(id).catch(() => null);
 
   if (!order) {

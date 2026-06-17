@@ -1,6 +1,7 @@
 import type {
   Cart,
   Customer,
+  CustomerPlace,
   NetworkStore,
   Order,
   PaymentGateway,
@@ -69,6 +70,18 @@ export async function requestSmsLogin(body: unknown) {
 
 export async function verifyCustomerCode(body: unknown) {
   return storefrontRequest<{ token: string; customer: Customer }>('customers/verify-code', { method: 'POST', body, customerToken: null });
+}
+
+export async function requestCustomerCreationCode(body: unknown) {
+  return storefrontRequest<{ ok: boolean }>('customers/request-creation-code', { method: 'POST', body, customerToken: null });
+}
+
+export async function createCustomer(body: unknown) {
+  return storefrontRequest<{ token: string; customer: Customer }>('customers', { method: 'POST', body, customerToken: null });
+}
+
+export async function getCustomerPlaces() {
+  return storefrontRequest<CustomerPlace[]>('customers/places', { cache: 'no-store' });
 }
 
 export async function getCustomerOrders() {

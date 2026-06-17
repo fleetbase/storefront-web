@@ -115,6 +115,20 @@ export type Customer = {
   token?: string;
 };
 
+export type CustomerPlace = {
+  id: string;
+  name?: string;
+  address?: string;
+  street1?: string;
+  city?: string;
+  province?: string;
+  postal_code?: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
+  meta?: Record<string, unknown>;
+};
+
 export type PaymentGateway = {
   id: string;
   code?: string;
