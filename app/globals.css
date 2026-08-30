@@ -138,3 +138,142 @@ img {
     grid-template-columns: 1fr;
   }
 }
+
+.auth-page {
+  min-height: calc(100vh - 180px);
+  display: grid;
+  place-items: center;
+  padding: 48px 0 72px;
+  gap: 16px;
+}
+
+.auth-panel {
+  width: min(100%, 460px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  padding: 24px;
+}
+
+.auth-panel h1 {
+  margin: 0 0 6px;
+}
+
+.auth-actions,
+.auth-footer {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.account-page {
+  padding: 32px 0 56px;
+}
+
+.account-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-end;
+  margin-bottom: 22px;
+}
+
+.account-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.account-tabs {
+  display: grid;
+  gap: 8px;
+  height: max-content;
+}
+
+.account-tab {
+  min-height: 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+  text-align: left;
+  padding: 0 12px;
+  font-weight: 650;
+}
+
+.account-tab.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.account-panel {
+  min-height: 360px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  padding: 20px;
+}
+
+.account-panel h2 {
+  margin: 0;
+}
+
+.account-summary-grid,
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.summary-card,
+.empty-state,
+.account-list-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  background: var(--surface);
+}
+
+.summary-card {
+  display: grid;
+  gap: 6px;
+}
+
+.summary-card strong {
+  font-size: 1.35rem;
+}
+
+.account-list-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+}
+
+.profile-grid > div {
+  display: grid;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  background: var(--surface);
+}
+
+@media (max-width: 760px) {
+  .account-heading,
+  .account-list-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .account-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .account-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

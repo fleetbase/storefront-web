@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
+import { clearCustomerCookies } from '@/lib/customer-session';
 
 export async function POST() {
   const response = NextResponse.json({ ok: true });
-  response.cookies.delete('customer_token');
-  response.cookies.delete('customer_id');
+  clearCustomerCookies(response);
   return response;
 }

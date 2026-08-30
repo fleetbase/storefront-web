@@ -1,7 +1,10 @@
 import { StoreDirectory } from '@/components/catalog/store-directory';
 import { getNetworkStores, getStorefrontAbout } from '@/lib/fleetbase/storefront';
+import { notFound } from 'next/navigation';
+import config from '@/storefront.config';
 
 export default async function StoresPage() {
+  if (!config.features.marketplace) notFound();
   const [about, stores] = await Promise.all([
     getStorefrontAbout().catch(() => null),
     getNetworkStores().catch(() => [])

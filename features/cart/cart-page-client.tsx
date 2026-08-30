@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { Cart } from '@/lib/types';
 import { formatMoney } from '@/lib/format';
+import { Slot } from '@/components/plugin-slot';
 
 export function CartPageClient() {
   const [cart, setCart] = useState<Cart | null>(null);
@@ -47,6 +48,16 @@ export function CartPageClient() {
     setUpdatingItemId(null);
   }
 
+  async function empty() {
+    if (!window.confirm('Remove every item from your cart?')) return;
+    setLoading(true);
+    const response = await fetch('/api/storefront/cart', { method: 'DELETE' });
+    const payload = await response.json();
+    setCart(payload.cart ?? null);
+    setError(payload.error ?? null);
+    setLoading(false);
+  }
+
   useEffect(() => {
     loadCart();
   }, []);
@@ -77,6 +88,7 @@ export function CartPageClient() {
                       className="field"
                       type="number"
                       min={1}
+                      max={999}
                       defaultValue={item.quantity}
                       disabled={updatingItemId === item.id}
                       onBlur={(event) => updateQuantity(item.id, Number(event.target.value))}
@@ -95,7 +107,9 @@ export function CartPageClient() {
               <span>Subtotal</span>
               <strong>{formatMoney(cart.subtotal, cart.currency)}</strong>
             </p>
+            <Slot name="Cart.summary" props={{ cart }} />
             <Link className="button" href="/checkout">Checkout</Link>
+            <button className="button secondary" type="button" onClick={empty}>Empty cart</button>
           </aside>
         </div>
       ) : !loading ? (

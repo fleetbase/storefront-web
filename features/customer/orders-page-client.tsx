@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { Order } from '@/lib/types';
 
@@ -23,8 +24,9 @@ export function OrdersPageClient() {
       <div className="stack">
         {orders.map((order) => (
           <article key={order.id} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 14 }}>
-            <strong>{order.id ?? order.public_id}</strong>
+            <strong>{order.public_id ?? order.id}</strong>
             <p className="muted">{order.status ?? 'Pending'} {order.created_at ? `- ${new Date(order.created_at).toLocaleString()}` : ''}</p>
+            <Link className="button secondary" href={`/orders/${order.id}`}>View order</Link>
           </article>
         ))}
       </div>

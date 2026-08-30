@@ -1,11 +1,14 @@
 /** @type {import('next').NextConfig} */
-function imageHosts() {
-  const hosts = new Set(
+export function imageHosts() {
+  const hosts = new Set([
+    'flb-assets.s3.ap-southeast-1.amazonaws.com',
+    ...(
     (process.env.NEXT_PUBLIC_IMAGE_HOSTS ?? '')
       .split(',')
       .map((host) => host.trim())
       .filter(Boolean)
-  );
+    )
+  ]);
 
   try {
     hosts.add(new URL(process.env.FLEETBASE_HOST ?? 'https://api.fleetbase.io').hostname);
@@ -27,9 +30,7 @@ function imageHosts() {
 const nextConfig = {
   reactStrictMode: true,
   output: 'standalone',
-  eslint: {
-    ignoreDuringBuilds: true
-  },
+  allowedDevOrigins: ['127.0.0.1'],
   images: {
     remotePatterns: imageHosts()
   }

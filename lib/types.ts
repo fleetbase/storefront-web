@@ -115,11 +115,49 @@ export type Customer = {
   token?: string;
 };
 
+export type CustomerPlace = {
+  id: string;
+  name?: string;
+  address?: string;
+  street1?: string;
+  city?: string;
+  province?: string;
+  postal_code?: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
+  meta?: Record<string, unknown>;
+};
+
+export type StoreLocation = {
+  id: string;
+  store?: string;
+  name: string;
+  place?: CustomerPlace | null;
+  hours?: Array<{
+    id?: string;
+    day?: string;
+    open?: string;
+    close?: string;
+    closed?: boolean;
+  }>;
+};
+
 export type PaymentGateway = {
   id: string;
   code?: string;
   name?: string;
   public_key?: string;
+  type?: string;
+  sandbox?: boolean;
+};
+
+export type PreparedCheckout = {
+  checkout: string;
+  token: string;
+  paymentIntent?: string;
+  clientSecret?: string;
+  customerId?: string;
 };
 
 export type ServiceQuote = {
@@ -136,6 +174,11 @@ export type Order = {
   tracking_number?: string;
   public_id?: string;
   created_at?: string;
+  updated_at?: string;
+  items?: CartItem[];
+  total?: number;
+  subtotal?: number;
+  currency?: string;
   payload?: unknown;
   meta?: Record<string, unknown>;
 };

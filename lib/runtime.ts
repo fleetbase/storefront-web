@@ -27,7 +27,8 @@ export function sessionCookieOptions(env: RuntimeEnv = process.env): CookieOptio
 export function getRequiredServerEnv(env: RuntimeEnv = process.env) {
   return {
     FLEETBASE_HOST: env.FLEETBASE_HOST ?? 'https://api.fleetbase.io',
-    STOREFRONT_KEY: env.STOREFRONT_KEY
+    STOREFRONT_KEY: env.STOREFRONT_KEY,
+    NEXT_PUBLIC_SITE_URL: env.NEXT_PUBLIC_SITE_URL
   };
 }
 
@@ -37,9 +38,22 @@ export function validateServerEnv(env: RuntimeEnv = process.env) {
     .filter(([, value]) => !value)
     .map(([key]) => key);
 
+  const invalid: string[] = [];
+  for (const key of ['FLEETBASE_HOST', 'NEXT_PUBLIC_SITE_URL'] as const) {
+    const value = values[key];
+    if (!value) continue;
+    try {
+      const url = new URL(value);
+      if (!['http:', 'https:'].includes(url.protocol) || (isProduction(env) && url.protocol !== 'https:')) invalid.push(key);
+    } catch {
+      invalid.push(key);
+    }
+  }
+
   return {
-    ok: missing.length === 0,
+    ok: missing.length === 0 && invalid.length === 0,
     missing,
+    invalid,
     values
   };
 }

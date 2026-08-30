@@ -9,7 +9,7 @@ export async function GET() {
       ok: env.ok,
       service: 'storefront-web',
       missing: env.missing,
-      fleetbaseHost: env.values.FLEETBASE_HOST
+      invalid: env.invalid
     },
     { status: env.ok ? 200 : 503 }
   );

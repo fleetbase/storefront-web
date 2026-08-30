@@ -1,5 +1,11 @@
 # Fleetbase Storefront Web
 
+[![CI](https://github.com/fleetbase/storefront-web/actions/workflows/ci.yml/badge.svg)](https://github.com/fleetbase/storefront-web/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/fleetbase/storefront-web/branch/main/graph/badge.svg)](https://codecov.io/gh/fleetbase/storefront-web)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](./LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-15-black.svg)](https://nextjs.org/)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED.svg)](./Dockerfile)
+
 Fleetbase Storefront Web is an open-source, self-hostable commerce frontend powered by the Fleetbase Storefront API. Fleetbase Console remains the back office for catalog, stores, networks, payments, orders, and operations; this project provides the public storefront that customers browse, customize, and checkout through.
 
 Think of it as a themeable storefront layer for businesses that want Shopify-like launch speed while keeping Fleetbase as the headless commerce and logistics system of record.
@@ -8,8 +14,9 @@ Think of it as a themeable storefront layer for businesses that want Shopify-lik
 
 - Next.js App Router storefront with catalog, search, product detail pages, cart, checkout, account login, order history, sitemap, and robots routes.
 - Server-side Fleetbase API proxy so `STOREFRONT_KEY` stays private.
-- Delivery and pickup checkout flow with Fleetbase service quotes and order capture.
-- Stripe-ready payment flow and gateway discovery.
+- Delivery and pickup selection with Fleetbase store locations, saved places, service quotes, and cash pickup.
+- Stripe Payment Element checkout; only gateways with complete browser support are shown.
+- Authenticated customer profile editing with token-owner enforcement in the Storefront API.
 - Theme tokens and presets for brand customization.
 - Build-time plugin slots, client providers, and checkout/order hooks.
 - Docker and Compose examples for self-hosted deployments.
@@ -37,7 +44,7 @@ Required configuration:
 
 ```bash
 FLEETBASE_HOST=https://api.fleetbase.io
-STOREFRONT_KEY=store_xxx_or_network_xxx
+STOREFRONT_KEY=store_xxx
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
@@ -55,19 +62,25 @@ Open `http://localhost:3000`.
 | --- | --- | --- |
 | `FLEETBASE_HOST` | Yes | Fleetbase API host. Defaults to `https://api.fleetbase.io` when omitted in local development paths. |
 | `STOREFRONT_KEY` | Yes | Fleetbase Storefront key for a store or network. Never expose this to the browser. |
-| `NEXT_PUBLIC_SITE_URL` | Recommended | Public storefront URL used for metadata, sitemap, and redirects. |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Public storefront URL used for metadata and sitemap; HTTPS is required in production. |
 | `NEXT_PUBLIC_DEFAULT_LOCALE` | No | Default page locale. Defaults to `en`. |
 | `NEXT_PUBLIC_DEFAULT_THEME` | No | Theme preset from `lib/theme`. Defaults to `default`. |
 | `NEXT_PUBLIC_IMAGE_HOSTS` | Recommended | Comma-separated image host allowlist for Next Image. Include your Fleetbase asset/CDN hosts. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | If using Stripe | Stripe publishable key used by browser checkout confirmation. |
 | `NEXT_PUBLIC_PROMO_BANNER` | No | Example plugin banner text rendered above the header. |
+| `NEXT_PUBLIC_CHECKOUT_MESSAGE` | No | Example plugin message rendered in checkout. |
+| `STOREFRONT_ANALYTICS_WEBHOOK_URL` | No | Server-side webhook URL for the analytics plugin. |
+| `RATE_LIMIT_REST_URL` / `RATE_LIMIT_REST_TOKEN` | Production scaling | Shared rate-limit service endpoint and bearer token. Required for multiple replicas. |
 
 ## Self Hosting
 
 Build and run with Docker:
 
 ```bash
-docker build -t fleetbase/storefront-web .
+docker build \
+  --build-arg NEXT_PUBLIC_SITE_URL=https://store.example.com \
+  --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_xxx \
+  -t fleetbase/storefront-web .
 docker run --env-file .env.local -p 3000:3000 fleetbase/storefront-web
 ```
 
@@ -75,8 +88,10 @@ Or use the example Compose file:
 
 ```bash
 cp .env.example .env.local
-docker compose -f docker-compose.example.yml up --build
+docker compose --env-file .env.local -f docker-compose.example.yml up --build
 ```
+
+Next.js compiles every `NEXT_PUBLIC_*` setting into the browser bundle. Docker builds must therefore receive those public values as build arguments; changing them requires rebuilding the image. `STOREFRONT_KEY`, rate-limit credentials, and analytics credentials are secrets and must only be supplied at runtime.
 
 Health checks are available at:
 
@@ -85,6 +100,8 @@ Health checks are available at:
 ```
 
 The health route validates required server-side settings and reports missing variables without exposing secrets.
+
+More deployment notes are available in [docs/deployment.md](./docs/deployment.md).
 
 ## Themes
 
@@ -121,10 +138,22 @@ Current slots:
 
 Current server hooks:
 
+- `beforeFleetbaseRequest(request)`
+- `afterFleetbaseResponse(response)`
 - `beforeCheckoutCapture(payload)`
 - `afterOrderPlaced(order)`
 
 The included `promo-banner` plugin is a small example of a UI slot plugin controlled by environment configuration.
+
+See [docs/plugins.md](./docs/plugins.md) and [docs/themes.md](./docs/themes.md) for extension and branding guides.
+
+## Fleetbase Setup
+
+Use [docs/fleetbase-setup.md](./docs/fleetbase-setup.md) to connect a Fleetbase Storefront key, prepare products, enable payments, and run the launch checklist.
+
+## Release Checklist
+
+Use [docs/validation.md](./docs/validation.md) for release evidence and [docs/releasing.md](./docs/releasing.md) for the Fleetbase `dev-v*` process.
 
 ## Development
 
@@ -132,6 +161,8 @@ The included `promo-banner` plugin is a small example of a UI slot plugin contro
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm test:coverage
+pnpm test:e2e
 pnpm build
 ```
 
@@ -141,15 +172,9 @@ Run the full verification chain:
 pnpm verify
 ```
 
-## Roadmap
+## Release scope
 
-- Customer registration, password reset, logout/session status, saved addresses, and richer account management.
-- Order detail and tracking pages once the public Storefront API endpoint contract is finalized.
-- Catalog pagination, filters, sorting, collections, store profile pages, product slugs, and related products.
-- Expanded payment plugin examples and analytics provider examples.
-- End-to-end browser tests with mocked Fleetbase responses.
-- Theme preview tooling and a documented theme package convention.
-- Deployment recipes for common hosts and reverse proxies.
+v0.1 is single-store only. Marketplace/network ordering is deliberately disabled until merchant/location-aware carts, multi-origin quoting, and multi-merchant checkout are complete. QPay, PayPal, live tracking, password reset, address mutation, account deletion, and saved payment management are also excluded. See [docs/architecture.md](./docs/architecture.md) and the remaining validation gates in [docs/validation.md](./docs/validation.md).
 
 ## License
 

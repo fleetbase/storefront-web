@@ -1,5 +1,6 @@
 import type { StorefrontWebConfig } from './lib/config';
 import { analyticsPlugin } from './plugins/analytics';
+import { checkoutMessagePlugin } from './plugins/checkout-message';
 import { promoBannerPlugin } from './plugins/promo-banner';
 import { stripePlugin } from './plugins/stripe';
 
@@ -21,9 +22,11 @@ const config: StorefrontWebConfig = {
     delivery: true,
     tips: true,
     orderHistory: true,
-    marketplace: true
+    // Marketplace checkout is intentionally held for a later release. Network
+    // catalogs require merchant/location-aware cart and multi-origin quoting.
+    marketplace: false
   },
-  plugins: [stripePlugin, promoBannerPlugin, analyticsPlugin]
+  plugins: [stripePlugin, checkoutMessagePlugin, promoBannerPlugin, analyticsPlugin]
 };
 
 export default config;
