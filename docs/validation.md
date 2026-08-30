@@ -2,7 +2,7 @@
 
 Use this checklist before cutting `v0.1.0`.
 
-## Latest local evidence (2026-08-30)
+## Latest local and hosted evidence (2026-08-30)
 
 - Clean `pnpm install --frozen-lockfile`: passed with pnpm 10.15.1.
 - ESLint and TypeScript: passed.
@@ -13,10 +13,11 @@ Use this checklist before cutting `v0.1.0`.
 - Dependency audit: no known vulnerabilities at `high` severity or above.
 - Workflow YAML, Compose configuration, whitespace checks, and a repository credential-pattern scan: passed. The only live-key matches are documented `pk_live_xxx` placeholders.
 - The release-candidate container is 247,146,557 bytes and runs as `storefront`. Its configured health endpoint returned 200, missing configuration returned 503 without exposing values, npm/pnpm were absent from the runtime, and Trivy 0.69.3 reported zero HIGH/CRITICAL Alpine or Node findings.
+- GitHub PR #1 passed install reproducibility, lint, typecheck, unit tests, exact coverage, production build, desktop/mobile Playwright, Docker smoke, dependency review, CodeQL, and Trivy. Codecov project and patch checks both passed.
 
 Live validation against the localhost Fleetbase API on Storefront `dev-v0.4.20` confirmed store/catalog loading, Fleetbase asset images, effective sale pricing, product detail lookup by public ID, configured variants/addons, cart creation, add-to-cart, cookie persistence, and the correct cart subtotal. The configured `.env.local` Storefront key did not match a current local database store, so validation used a process-only local key without changing or exposing the file.
 
-This evidence validates the repository-owned implementation, but it does not authorize a release. GitHub-hosted CI, Codecov ingestion, a deployable demo environment with customer credentials, a real Stripe test-mode payment, and the manual accessibility checks below remain external release gates.
+This evidence validates the repository-owned implementation, but it does not authorize a release. A deployable demo environment with customer credentials, a real Stripe test-mode payment, and the manual accessibility checks below remain external release gates.
 
 ## Remaining parity and product validation
 
