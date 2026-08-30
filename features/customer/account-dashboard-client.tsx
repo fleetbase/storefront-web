@@ -4,6 +4,7 @@ import Link from 'next/link';
 import React, { useEffect, useState } from 'react';
 import type { Customer, CustomerPlace, Order } from '@/lib/types';
 import { formatMoney } from '@/lib/format';
+import { navigateBrowser } from '@/lib/navigation';
 
 type Tab = 'overview' | 'orders' | 'addresses' | 'profile';
 
@@ -39,7 +40,7 @@ export function AccountDashboardClient({ initialCustomer }: { initialCustomer?: 
   async function logout() {
     const response = await fetch('/api/storefront/auth/logout', { method: 'POST' });
     if (response.ok) {
-      window.location.href = '/login';
+      navigateBrowser('/login');
       return;
     }
     setStatus('Unable to sign out.');
@@ -122,13 +123,8 @@ export function AccountDashboardClient({ initialCustomer }: { initialCustomer?: 
           {tab === 'profile' && (
             <>
               <h2>Profile</h2>
-              <div className="profile-grid">
-                <ProfileField label="Name" value={customer?.name} />
-                <ProfileField label="Email" value={customer?.email} />
-                <ProfileField label="Phone" value={customer?.phone} />
-                <ProfileField label="Customer ID" value={customer?.id} />
-              </div>
-              <p className="muted">Profile editing, password reset, and saved payment methods will be enabled once the Storefront API exposes those customer management endpoints.</p>
+              {customer ? <ProfileForm customer={customer} onSaved={setCustomer} /> : <p className="muted">Customer details are unavailable.</p>}
+              <p className="muted">Password reset and saved payment management are outside this release.</p>
               {status && <p style={{ color: 'var(--error)' }}>{status}</p>}
             </>
           )}
@@ -157,12 +153,45 @@ function EmptyState({ title, description }: { title: string; description: string
   );
 }
 
-function ProfileField({ label, value }: { label: string; value?: string }) {
+function ProfileForm({ customer, onSaved }: { customer: Customer; onSaved: (customer: Customer) => void }) {
+  const [name, setName] = useState(customer.name ?? '');
+  const [email, setEmail] = useState(customer.email ?? '');
+  const [phone, setPhone] = useState(customer.phone ?? '');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const response = await fetch('/api/storefront/customer/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, phone })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error ?? 'Unable to update your profile.');
+      onSaved(payload.customer);
+      setMessage('Profile updated.');
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : 'Unable to update your profile.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <div>
-      <span className="muted">{label}</span>
-      <strong>{value ?? 'Not provided'}</strong>
-    </div>
+    <form className="stack" onSubmit={save}>
+      <div className="profile-grid">
+        <label className="stack" style={{ gap: 8 }}><strong>Name</strong><input className="field" required maxLength={191} value={name} onChange={(event) => setName(event.target.value)} /></label>
+        <label className="stack" style={{ gap: 8 }}><strong>Email</strong><input className="field" required type="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+        <label className="stack" style={{ gap: 8 }}><strong>Phone</strong><input className="field" maxLength={64} value={phone} onChange={(event) => setPhone(event.target.value)} /></label>
+      </div>
+      <button className="button" disabled={saving}>{saving ? 'Saving...' : 'Save profile'}</button>
+      {message && <p role="status" className="muted">{message}</p>}
+    </form>
   );
 }
 

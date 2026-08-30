@@ -1,15 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import React, { useState } from 'react';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { StatusMessage } from '@/components/auth/status-message';
+import { navigateBrowser, safeRedirectPath } from '@/lib/navigation';
 
 export function SmsLoginPageClient() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get('next') ?? '/account';
+  const next = safeRedirectPath(searchParams.get('next'));
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [requested, setRequested] = useState(false);
@@ -39,8 +39,7 @@ export function SmsLoginPageClient() {
       return;
     }
 
-    router.push(next);
-    router.refresh();
+    navigateBrowser(next);
   }
 
   return (

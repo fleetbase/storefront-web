@@ -1,11 +1,16 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { beforeCheckout } from '@/lib/fleetbase/storefront';
+import { apiError, readJsonBody } from '@/lib/api';
+import { checkoutPrepareInputSchema } from '@/lib/contracts';
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const customerId = body.customer ?? (await cookies()).get('customer_id')?.value;
+    const body = await readJsonBody(request, checkoutPrepareInputSchema);
+    const customerId = (await cookies()).get('customer_id')?.value;
+    if (!customerId) {
+      return NextResponse.json({ error: 'Sign in before checkout.' }, { status: 401 });
+    }
     const checkout = await beforeCheckout({
       gateway: body.gateway,
       customer: customerId,
@@ -18,6 +23,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(checkout);
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to prepare checkout.' }, { status: 500 });
+    return apiError(error, 'Unable to prepare checkout.');
   }
 }

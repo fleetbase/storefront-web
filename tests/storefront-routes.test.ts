@@ -27,6 +27,7 @@ vi.mock('@/lib/fleetbase/storefront', () => ({
   requestCustomerCreationCode: vi.fn(),
   requestSmsLogin: vi.fn(),
   updateCartItem: vi.fn(),
+  updateCustomer: vi.fn(),
   verifyCustomerCode: vi.fn()
 }));
 
@@ -72,7 +73,7 @@ describe('storefront route handlers', () => {
   it('sets customer cookies on password login', async () => {
     const { loginCustomer } = await import('@/lib/fleetbase/storefront');
     const { POST } = await import('@/app/api/storefront/auth/login/route');
-    vi.mocked(loginCustomer).mockResolvedValue({ token: 'customer_token', customer: { id: 'customer_1', email: 'test@example.com' } });
+    vi.mocked(loginCustomer).mockResolvedValue({ token: 'customer_token', id: 'customer_1', email: 'test@example.com' });
 
     const response = await POST(new Request('http://localhost/api/storefront/auth/login', {
       method: 'POST',
@@ -103,7 +104,7 @@ describe('storefront route handlers', () => {
   it('sets customer cookies after SMS verification', async () => {
     const { verifyCustomerCode } = await import('@/lib/fleetbase/storefront');
     const { POST } = await import('@/app/api/storefront/auth/sms/route');
-    vi.mocked(verifyCustomerCode).mockResolvedValue({ token: 'customer_token', customer: { id: 'customer_1', phone: '+15555550100' } });
+    vi.mocked(verifyCustomerCode).mockResolvedValue({ token: 'customer_token', id: 'customer_1', phone: '+15555550100' });
 
     const response = await POST(new Request('http://localhost/api/storefront/auth/sms', {
       method: 'POST',
@@ -126,13 +127,13 @@ describe('storefront route handlers', () => {
     const payload = await response.json();
 
     expect(payload.ok).toBe(true);
-    expect(requestCustomerCreationCode).toHaveBeenCalledWith({ identity: 'test@example.com', mode: 'email' });
+    expect(requestCustomerCreationCode).toHaveBeenCalledWith('test@example.com', 'email');
   });
 
   it('creates an account and sets customer cookies', async () => {
     const { createCustomer } = await import('@/lib/fleetbase/storefront');
     const { POST } = await import('@/app/api/storefront/auth/register/route');
-    vi.mocked(createCustomer).mockResolvedValue({ token: 'customer_token', customer: { id: 'customer_1', name: 'Test Customer' } });
+    vi.mocked(createCustomer).mockResolvedValue({ token: 'customer_token', id: 'customer_1', name: 'Test Customer' });
 
     const response = await POST(new Request('http://localhost/api/storefront/auth/register', {
       method: 'POST',
@@ -181,11 +182,27 @@ describe('storefront route handlers', () => {
     expect(payload.places).toEqual([{ id: 'place_1', name: 'Home', address: '100 Main Street' }]);
   });
 
+  it('updates the authenticated customer profile and refreshes session cookies', async () => {
+    const { updateCustomer } = await import('@/lib/fleetbase/storefront');
+    const { PATCH } = await import('@/app/api/storefront/customer/profile/route');
+    cookieValues.set('customer_id', 'customer_1');
+    vi.mocked(updateCustomer).mockResolvedValue({ id: 'customer_1', name: 'Ada Lovelace', email: 'ada@example.com', phone: '+15555550100' });
+
+    const response = await PATCH(new Request('http://localhost/api/storefront/customer/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'Ada Lovelace', email: 'ada@example.com', phone: '+15555550100' })
+    }));
+
+    expect(response.status).toBe(200);
+    expect(updateCustomer).toHaveBeenCalledWith('customer_1', expect.objectContaining({ name: 'Ada Lovelace' }));
+    expect(response.headers.get('set-cookie')).toContain('customer_name=Ada%20Lovelace');
+  });
+
   it('prepares checkout with the customer cookie fallback', async () => {
     const { beforeCheckout } = await import('@/lib/fleetbase/storefront');
     const { POST } = await import('@/app/api/storefront/checkout/prepare/route');
     cookieValues.set('customer_id', 'customer_1');
-    vi.mocked(beforeCheckout).mockResolvedValue({ token: 'checkout_token' });
+    vi.mocked(beforeCheckout).mockResolvedValue({ checkout: 'chkt_1', token: 'checkout_token' });
 
     const response = await POST(new Request('http://localhost/api/storefront/checkout/prepare', {
       method: 'POST',

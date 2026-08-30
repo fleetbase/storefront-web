@@ -1,4 +1,6 @@
-# Release Checklist
+# Release Checklist (legacy pointer)
+
+The authoritative release process is [releasing.md](./releasing.md). This file remains for older links.
 
 Use this checklist for the first public `v0.1.0` release.
 
@@ -32,7 +34,6 @@ Recommended repository topics:
 
 ## Release
 
-1. Tag `v0.1.0`.
-2. Create a GitHub release using the changelog summary.
-3. Attach deployment notes and demo-store validation notes.
-4. Announce that Fleetbase Console remains the admin layer and Storefront Web is the customer-facing frontend.
+1. Merge a fully green `dev-v0.1.0` pull request into `main`.
+2. Allow the Fleetbase reusable release workflow to create `v0.1.0`.
+3. Confirm the tag workflow publishes the curated `RELEASE.md` body.

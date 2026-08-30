@@ -129,11 +129,35 @@ export type CustomerPlace = {
   meta?: Record<string, unknown>;
 };
 
+export type StoreLocation = {
+  id: string;
+  store?: string;
+  name: string;
+  place?: CustomerPlace | null;
+  hours?: Array<{
+    id?: string;
+    day?: string;
+    open?: string;
+    close?: string;
+    closed?: boolean;
+  }>;
+};
+
 export type PaymentGateway = {
   id: string;
   code?: string;
   name?: string;
   public_key?: string;
+  type?: string;
+  sandbox?: boolean;
+};
+
+export type PreparedCheckout = {
+  checkout: string;
+  token: string;
+  paymentIntent?: string;
+  clientSecret?: string;
+  customerId?: string;
 };
 
 export type ServiceQuote = {

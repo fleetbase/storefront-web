@@ -1,11 +1,18 @@
 import { NextResponse } from 'next/server';
 import { getCustomerOrders } from '@/lib/fleetbase/storefront';
+import { apiError } from '@/lib/api';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const orders = await getCustomerOrders();
+    const searchParams = new URL(request.url).searchParams;
+    const orders = await getCustomerOrders({
+      page: searchParams.get('page') ?? undefined,
+      limit: searchParams.get('limit') ?? 25,
+      sort: searchParams.get('sort') ?? 'created_at',
+      query: searchParams.get('query') ?? undefined
+    });
     return NextResponse.json({ orders });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Sign in to view orders.' }, { status: 401 });
+    return apiError(error, 'Sign in to view orders.', 401);
   }
 }

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import type { ProductAddon, ProductVariantOption, StorefrontProduct } from '@/lib/types';
-import { formatMoney } from '@/lib/format';
+import { effectiveProductPrice, formatMoney } from '@/lib/format';
 
 type SelectionState = Record<string, string | string[]>;
 
@@ -15,7 +15,7 @@ export function AddToCartForm({ product }: { product: StorefrontProduct }) {
   const [loading, setLoading] = useState(false);
 
   const optionTotal = useMemo(() => {
-    let total = product.sale_price ?? product.price ?? 0;
+    let total = effectiveProductPrice(product);
     const selectedVariantIds = new Set(Object.values(variants).flat());
     const selectedAddonIds = new Set(Object.values(addons).flat());
 
@@ -44,6 +44,10 @@ export function AddToCartForm({ product }: { product: StorefrontProduct }) {
     setStatus(null);
 
     try {
+      const missingRequiredAddon = product.addon_categories?.find((category) => category.required && !Object.values(addons[category.id] ? { selected: addons[category.id] } : {}).flat().length);
+      if (missingRequiredAddon) {
+        throw new Error(`Choose an option for ${missingRequiredAddon.name}.`);
+      }
       const response = await fetch('/api/storefront/cart/items', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -104,7 +108,7 @@ export function AddToCartForm({ product }: { product: StorefrontProduct }) {
       ))}
       <label className="stack" style={{ gap: 8 }}>
         <strong>Quantity</strong>
-        <input className="field" type="number" min={1} value={quantity} onChange={(event) => setQuantity(Math.max(1, Number(event.target.value)))} />
+        <input className="field" type="number" min={1} max={999} value={quantity} onChange={(event) => setQuantity(Math.min(999, Math.max(1, Number(event.target.value) || 1)))} />
       </label>
       <button className="button" disabled={loading || product.is_available === false}>
         <ShoppingCart size={18} /> {loading ? 'Adding...' : `Add ${formatMoney(optionTotal, product.currency)}`}

@@ -1,27 +1,18 @@
-import nextPlugin from '@next/eslint-plugin-next';
-import tsParser from '@typescript-eslint/parser';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import js from '@eslint/js';
+import { FlatCompat } from '@eslint/eslintrc';
 
-export default [
+const compat = new FlatCompat({
+  baseDirectory: import.meta.dirname,
+  recommendedConfig: js.configs.recommended
+});
+
+export default defineConfig([
+  ...compat.config({ extends: ['next/core-web-vitals', 'next/typescript'] }),
   {
-    ignores: ['.next/**', 'node_modules/**']
-  },
-  {
-    files: ['**/*.{ts,tsx}'],
-    languageOptions: {
-      parser: tsParser,
-      parserOptions: {
-        ecmaFeatures: { jsx: true },
-        ecmaVersion: 'latest',
-        sourceType: 'module'
-      }
-    },
-    plugins: {
-      '@next/next': nextPlugin
-    },
     rules: {
-      ...nextPlugin.configs.recommended.rules,
-      ...nextPlugin.configs['core-web-vitals'].rules,
       'no-duplicate-imports': 'error'
     }
-  }
-];
+  },
+  globalIgnores(['.next/**', 'node_modules/**', 'coverage/**', 'playwright-report/**', 'test-results/**', 'next-env.d.ts'])
+]);

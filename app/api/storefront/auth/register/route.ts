@@ -2,25 +2,30 @@ import { NextResponse } from 'next/server';
 import { createCustomer, requestCustomerCreationCode } from '@/lib/fleetbase/storefront';
 import { setCustomerCookies } from '@/lib/customer-session';
 import { sessionCookieOptions } from '@/lib/runtime';
+import { apiError, getRequestIp, readJsonBody } from '@/lib/api';
+import { registrationInputSchema } from '@/lib/contracts';
+import { checkRateLimit, rateLimitHeaders } from '@/lib/rate-limit';
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-
-    if (!body.code) {
-      const result = await requestCustomerCreationCode({
-        identity: body.identity,
-        mode: body.mode ?? 'email'
-      });
-      return NextResponse.json(result);
+    const rateLimit = await checkRateLimit({ namespace: 'auth-register', identifier: getRequestIp(request), limit: 8, windowMs: 15 * 60_000 });
+    if (!rateLimit.allowed) {
+      return NextResponse.json({ error: 'Too many registration attempts. Try again later.' }, { status: 429, headers: rateLimitHeaders(rateLimit) });
     }
 
-    const result = await createCustomer(body);
-    const response = NextResponse.json({ customer: result.customer });
-    response.cookies.set('customer_token', result.token, sessionCookieOptions());
-    setCustomerCookies(response, result.customer);
+    const body = await readJsonBody(request, registrationInputSchema);
+
+    if (!('code' in body)) {
+      const result = await requestCustomerCreationCode(body.identity, body.mode);
+      return NextResponse.json(result, { headers: rateLimitHeaders(rateLimit) });
+    }
+
+    const customer = await createCustomer(body);
+    const response = NextResponse.json({ customer: { ...customer, token: undefined } }, { headers: rateLimitHeaders(rateLimit) });
+    response.cookies.set('customer_token', customer.token, sessionCookieOptions());
+    setCustomerCookies(response, customer);
     return response;
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to create account.' }, { status: 400 });
+    return apiError(error, 'Unable to create account.', 400);
   }
 }

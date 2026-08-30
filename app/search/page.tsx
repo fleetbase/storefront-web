@@ -14,8 +14,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     limit
   };
   const [categories, products] = await Promise.all([
-    getCategories().catch(() => []),
-    query ? searchProducts(query, options).catch(() => []) : getProducts(options).catch(() => [])
+    getCategories(),
+    query ? searchProducts(query, options) : getProducts(options)
   ]);
   const nextParams = new URLSearchParams();
   Object.entries({ ...params, page: String(page + 1) }).forEach(([key, value]) => {
@@ -64,7 +64,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <button className="button" style={{ alignSelf: 'end' }}>Apply filters</button>
       </form>
       <ProductGrid products={products} emptyMessage={query ? 'No products matched this search.' : 'Search for products by name, tag, or category.'} />
-      <nav style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 24 }}>
+      <nav aria-label="Search result pages" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 24 }}>
         <a className="button secondary" aria-disabled={page === 1} href={page === 1 ? undefined : `/search?${previousParams}`}>Previous</a>
         <span className="muted" style={{ alignSelf: 'center' }}>Page {page}</span>
         <a className="button secondary" href={`/search?${nextParams}`}>Next</a>

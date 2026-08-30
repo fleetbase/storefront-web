@@ -1,15 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import React, { useState } from 'react';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { StatusMessage } from '@/components/auth/status-message';
+import { navigateBrowser, safeRedirectPath } from '@/lib/navigation';
 
 export function RegisterPageClient() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get('next') ?? '/account';
+  const next = safeRedirectPath(searchParams.get('next'));
   const [identity, setIdentity] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -41,8 +41,7 @@ export function RegisterPageClient() {
       return;
     }
 
-    router.push(next);
-    router.refresh();
+    navigateBrowser(next);
   }
 
   return (

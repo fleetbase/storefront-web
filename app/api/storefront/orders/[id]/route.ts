@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCustomerOrder } from '@/lib/fleetbase/storefront';
+import { apiError } from '@/lib/api';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -7,6 +8,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const order = await getCustomerOrder(id);
     return NextResponse.json({ order });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to load order.' }, { status: 404 });
+    return apiError(error, 'Unable to load order.', 404);
   }
 }

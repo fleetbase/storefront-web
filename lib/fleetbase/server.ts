@@ -1,14 +1,19 @@
 import { cookies, headers } from 'next/headers';
 import { requireEnv } from '@/lib/config';
 import { parseJsonResponse } from '@/lib/http';
+import type { ZodType } from 'zod';
+import { runAfterFleetbaseResponseHooks, runBeforeFleetbaseRequestHooks } from '@/plugins/registry';
 
 type FleetbaseRequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   query?: Record<string, unknown>;
   body?: unknown;
   customerToken?: string | null;
+  authenticated?: boolean;
   cache?: RequestCache;
   next?: NextFetchRequestConfig;
+  timeoutMs?: number;
+  schema?: ZodType<unknown>;
 };
 
 function endpoint(path: string, query?: Record<string, unknown>) {
@@ -34,11 +39,13 @@ async function getLocale() {
 
 export async function storefrontRequest<T>(path: string, options: FleetbaseRequestOptions = {}): Promise<T> {
   const method = options.method ?? 'GET';
-  const customerToken = options.customerToken === undefined ? await getCustomerTokenFromCookies() : options.customerToken;
+  const customerToken = options.customerToken === undefined && options.authenticated ? await getCustomerTokenFromCookies() : options.customerToken;
+  const requestId = (await headers()).get('x-request-id') ?? crypto.randomUUID();
   const requestHeaders: Record<string, string> = {
     Authorization: `Bearer ${requireEnv('STOREFRONT_KEY')}`,
     'Accept-Language': await getLocale(),
-    Accept: 'application/json'
+    Accept: 'application/json',
+    'X-Request-ID': requestId
   };
 
   if (customerToken) {
@@ -49,13 +56,24 @@ export async function storefrontRequest<T>(path: string, options: FleetbaseReque
     requestHeaders['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(endpoint(path, options.query), {
+  const fetchOptions: RequestInit & { next?: NextFetchRequestConfig } = {
     method,
     headers: requestHeaders,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    cache: options.cache ?? (method === 'GET' ? 'no-store' : 'no-store'),
-    next: options.next
-  });
+    signal: AbortSignal.timeout(options.timeoutMs ?? Number(process.env.FLEETBASE_REQUEST_TIMEOUT_MS ?? 10_000))
+  };
 
-  return parseJsonResponse<T>(response);
+  if (options.cache) {
+    fetchOptions.cache = options.cache;
+  } else if (options.next) {
+    fetchOptions.next = options.next;
+  } else {
+    fetchOptions.cache = 'no-store';
+  }
+
+  const request = await runBeforeFleetbaseRequestHooks(new Request(endpoint(path, options.query), fetchOptions));
+  const response = await runAfterFleetbaseResponseHooks(await fetch(request));
+  const payload = await parseJsonResponse<T>(response);
+
+  return options.schema ? options.schema.parse(payload) as T : payload;
 }

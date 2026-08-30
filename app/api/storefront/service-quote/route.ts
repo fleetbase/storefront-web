@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getServiceQuoteFromCart } from '@/lib/fleetbase/storefront';
+import { apiError, readJsonBody } from '@/lib/api';
+import { serviceQuoteInputSchema } from '@/lib/contracts';
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await readJsonBody(request, serviceQuoteInputSchema);
     const quote = await getServiceQuoteFromCart({
       origin: body.origin,
       destination: body.destination,
@@ -12,6 +14,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ quote });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to fetch service quote.' }, { status: 500 });
+    return apiError(error, 'Unable to fetch service quote.');
   }
 }

@@ -2,8 +2,10 @@ import { notFound } from 'next/navigation';
 import { ProductGrid } from '@/components/catalog/product-grid';
 import { StoreHero } from '@/components/store-hero';
 import { getNetworkStores, getProducts } from '@/lib/fleetbase/storefront';
+import config from '@/storefront.config';
 
 export default async function StoreProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  if (!config.features.marketplace) notFound();
   const { id } = await params;
   const stores = await getNetworkStores().catch(() => []);
   const store = stores.find((candidate) => candidate.slug === id || candidate.id === id);

@@ -17,11 +17,12 @@ export function middleware(request: NextRequest) {
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      `script-src 'self' ${isDev ? "'unsafe-eval'" : ''} 'unsafe-inline'`,
+      `script-src 'self' https://js.stripe.com ${isDev ? "'unsafe-eval'" : ''} 'unsafe-inline'`,
       "style-src 'self' 'unsafe-inline'",
       `img-src 'self' data: blob: https: ${imageHosts}`,
-      `connect-src 'self' ${process.env.FLEETBASE_HOST ?? 'https://api.fleetbase.io'}`,
+      `connect-src 'self' ${process.env.FLEETBASE_HOST || 'https://api.fleetbase.io'} https://api.stripe.com https://*.stripe.com`,
       "font-src 'self' data:",
+      "frame-src https://js.stripe.com https://hooks.stripe.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'"
@@ -30,6 +31,10 @@ export function middleware(request: NextRequest) {
 
   if (request.nextUrl.pathname.startsWith('/api/')) {
     response.headers.set('Cache-Control', 'no-store');
+  }
+
+  if (/^\/(?:account|api|cart|checkout|login|orders|register)(?:\/|$)/.test(request.nextUrl.pathname)) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   }
 
   return response;

@@ -5,7 +5,7 @@ import { productPrice } from '@/lib/format';
 import { Slot } from '@/components/plugin-slot';
 
 export function ProductCard({ product }: { product: StorefrontProduct }) {
-  const href = `/products/${product.slug ?? product.id}`;
+  const href = `/products/${product.id}`;
 
   return (
     <article style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)', overflow: 'hidden', background: '#fff' }}>

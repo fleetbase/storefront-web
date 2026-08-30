@@ -14,6 +14,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title: product.name,
     description: product.description,
+    alternates: {
+      canonical: `/products/${product.id}`
+    },
     openGraph: {
       title: product.name,
       description: product.description,

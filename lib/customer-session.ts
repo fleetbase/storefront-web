@@ -22,3 +22,11 @@ export function setCustomerCookies(response: NextResponse, customer?: Customer |
     response.cookies.set('customer_phone', customer.phone, options);
   }
 }
+
+export function clearCustomerCookies(response: NextResponse) {
+  response.cookies.delete('customer_token');
+  response.cookies.delete('customer_id');
+  response.cookies.delete('customer_name');
+  response.cookies.delete('customer_email');
+  response.cookies.delete('customer_phone');
+}

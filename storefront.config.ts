@@ -22,7 +22,9 @@ const config: StorefrontWebConfig = {
     delivery: true,
     tips: true,
     orderHistory: true,
-    marketplace: true
+    // Marketplace checkout is intentionally held for a later release. Network
+    // catalogs require merchant/location-aware cart and multi-origin quoting.
+    marketplace: false
   },
   plugins: [stripePlugin, checkoutMessagePlugin, promoBannerPlugin, analyticsPlugin]
 };

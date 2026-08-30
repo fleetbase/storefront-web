@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getGateways } from '@/lib/fleetbase/storefront';
+import { apiError } from '@/lib/api';
 
 export async function GET() {
   try {
     const gateways = await getGateways();
     return NextResponse.json({ gateways });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unable to load gateways.' }, { status: 500 });
+    return apiError(error, 'Unable to load payment methods.');
   }
 }

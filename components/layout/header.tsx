@@ -13,7 +13,7 @@ export function Header({ about }: { about?: StorefrontAbout | null }) {
           {about?.logo_url ? <Image src={about.logo_url} alt="" width={38} height={38} style={{ borderRadius: 8, objectFit: 'cover' }} /> : <ShoppingBag size={32} />}
           <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{about?.name ?? 'Storefront Web'}</strong>
         </Link>
-        <nav style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <nav aria-label="Primary navigation" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <Link className="button ghost" href="/search">Search</Link>
           <Link className="button ghost" href="/account">Account</Link>
           <Link className="button secondary" href="/account" aria-label="Account">
