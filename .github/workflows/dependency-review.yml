@@ -13,3 +13,4 @@ jobs:
         with:
           fail-on-severity: high
           deny-licenses: GPL-2.0-only, GPL-3.0-only, AGPL-3.0-only, SSPL-1.0
+          allow-dependencies-licenses: pkg:githubactions/fleetbase/fleetbase/.github/workflows/release-tag.yml@main
